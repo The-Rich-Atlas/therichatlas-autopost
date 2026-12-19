@@ -25,5 +25,5 @@ jobs:
         run: |
           git config user.name "rich-atlas-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A queue published
+          git add -A
           git diff --cached --quiet || (git commit -m "Published post" && git push)
