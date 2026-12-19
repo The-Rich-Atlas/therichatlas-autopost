@@ -1,0 +1,17 @@
+name: Check Instagram token
+on:
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Instagram who this token belongs to (posts nothing)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          ID=17841473774784544
+          curl -sS "https://graph.facebook.com/v24.0/${ID}?fields=username,media_count&access_token=${IG_TOKEN}"
+          echo
+          curl -sS "https://graph.facebook.com/v24.0/${ID}/content_publishing_limit?access_token=${IG_TOKEN}"
+          echo
+          curl -sSf "https://graph.facebook.com/v24.0/${ID}?fields=username&access_token=${IG_TOKEN}" > /dev/null
