@@ -93,8 +93,6 @@ def publish(user_id, slug, post):
 
 
 def main():
-    if not DRY and (not TOKEN or not BASE_URL):
-        sys.exit("IG_TOKEN and MEDIA_BASE_URL must be set")
     now = dt.datetime.now(dt.timezone.utc)
     due = []
     for slug in sorted(os.listdir(QUEUE)) if os.path.isdir(QUEUE) else []:
@@ -107,6 +105,8 @@ def main():
     if not due:
         print("nothing due")
         return
+    if not DRY and (not TOKEN or not BASE_URL):
+        sys.exit("IG_TOKEN and MEDIA_BASE_URL must be set")
     user_id = "me" if DRY else call("GET", "me", fields="user_id,username")["user_id"]
     failed = False
     for slug, post in due[:1]:  # one post per run, so a backlog never floods the feed

@@ -15,7 +15,7 @@ jobs:
       - name: Publish
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
-          MEDIA_BASE_URL: ${{ vars.MEDIA_BASE_URL }}
+          MEDIA_BASE_URL: ${{ vars.MEDIA_BASE_URL || 'https://gauravfyf.github.io/therichatlas-autopost' }}
         run: python3 publish.py
       - name: Record published posts
         if: always()
