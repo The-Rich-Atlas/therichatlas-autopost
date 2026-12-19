@@ -10,7 +10,7 @@ Posts carousels to @therichatlas on schedule through the official Instagram API 
 ## Settings
 - Secret `IG_TOKEN`: long-lived Instagram user token (instagram_business_basic + instagram_business_content_publish).
 - Secret `GH_PAT` (optional; without it, renew the token by hand every ~55 days): fine-grained token with "Secrets: read and write" on this repo, so the weekly job can refresh `IG_TOKEN`.
-- Variable `MEDIA_BASE_URL` (optional): defaults to `https://gauravfyf.github.io/therichatlas-autopost`.
+- Variable `MEDIA_BASE_URL` (optional): defaults to `https://<owner>.github.io/<repo>`, worked out from wherever the repo lives.
 - Pages: Settings > Pages > Deploy from branch `main`, folder `/`.
 
 Test without posting: `DRY_RUN=1 python3 publish.py`.
