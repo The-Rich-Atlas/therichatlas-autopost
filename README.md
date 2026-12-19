@@ -1,0 +1,16 @@
+# The Rich Atlas: auto-posting
+
+Posts carousels to @therichatlas on schedule through the official Instagram API (Instagram Login, no Facebook Page needed).
+
+- `queue/<slug>/` holds one post: `post.json` (time, caption, media order) and the slides (JPEG images, MP4 video).
+- Every 30 minutes GitHub Actions runs `publish.py`, which publishes the oldest due post (one per run) and moves it to `published/<slug>/` with its link.
+- Approval: new posts arrive as pull requests. Merging one approves it; nothing in a PR is posted until it is merged.
+- Media are served from this repo's GitHub Pages site, so the repo is public. The token is a GitHub secret and is never in the files.
+
+## Settings
+- Secret `IG_TOKEN`: long-lived Instagram user token (instagram_business_basic + instagram_business_content_publish).
+- Secret `GH_PAT`: fine-grained token with "Secrets: read and write" on this repo, so the weekly job can refresh `IG_TOKEN`.
+- Variable `MEDIA_BASE_URL`: `https://<github-user>.github.io/<repo>`.
+- Pages: Settings > Pages > Deploy from branch `main`, folder `/`.
+
+Test without posting: `DRY_RUN=1 python3 publish.py`.
