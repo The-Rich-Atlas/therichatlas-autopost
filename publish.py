@@ -12,7 +12,7 @@ One media file makes a single post; 2 or more make a carousel. Images: JPEG. Vid
 Media must be reachable at MEDIA_BASE_URL/queue/<slug>/<file> (GitHub Pages of this repo).
 After publishing, the folder moves to published/<slug>/ with result.json.
 
-Env: IG_TOKEN (long-lived Instagram user token), MEDIA_BASE_URL, optional GRAPH_VERSION, DRY_RUN=1.
+Env: IG_TOKEN (Instagram or system-user token), MEDIA_BASE_URL, optional IG_USER_ID, GRAPH_VERSION, DRY_RUN=1.
 """
 import datetime as dt
 import json
@@ -28,8 +28,11 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 QUEUE = os.path.join(ROOT, "queue")
 DONE = os.path.join(ROOT, "published")
 VERSION = os.environ.get("GRAPH_VERSION", "v24.0")
-API = f"https://graph.instagram.com/{VERSION}"
-TOKEN = os.environ.get("IG_TOKEN", "")
+TOKEN = os.environ.get("IG_TOKEN", "").strip()
+# Instagram-login tokens start with "IG"; Facebook/unified-login (system-user) tokens use graph.facebook.com.
+HOST = "graph.instagram.com" if TOKEN.startswith("IG") else "graph.facebook.com"
+API = f"https://{HOST}/{VERSION}"
+IG_USER_ID = os.environ.get("IG_USER_ID", "17841473774784544")  # @therichatlas
 BASE_URL = os.environ.get("MEDIA_BASE_URL", "").rstrip("/")
 DRY = os.environ.get("DRY_RUN") == "1"
 VIDEO_EXT = (".mp4", ".mov")
@@ -107,7 +110,12 @@ def main():
         return
     if not DRY and (not TOKEN or not BASE_URL):
         sys.exit("IG_TOKEN and MEDIA_BASE_URL must be set")
-    user_id = "me" if DRY else call("GET", "me", fields="user_id,username")["user_id"]
+    if DRY:
+        user_id = "me"
+    elif HOST == "graph.instagram.com":
+        user_id = call("GET", "me", fields="user_id,username")["user_id"]
+    else:
+        user_id = IG_USER_ID
     failed = False
     for slug, post in due[:1]:  # one post per run, so a backlog never floods the feed
         try:
