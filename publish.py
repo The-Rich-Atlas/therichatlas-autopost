@@ -8,6 +8,7 @@ post.json:
     "caption": "Caption text #hashtags",
     "media": ["01.jpg", "02.jpg", "03.mp4"]
   }
+Posts carry Instagram's "AI info" label by default; add "ai_generated": false to a post without AI pictures.
 One media file makes a single post; 2 or more make a carousel. Images: JPEG. Video: MP4.
 Media must be reachable at MEDIA_BASE_URL/queue/<slug>/<file> (GitHub Pages of this repo).
 After publishing, the folder moves to published/<slug>/ with result.json.
@@ -99,11 +100,31 @@ def already_posted(user_id, caption):
     return None
 
 
+def create_post(user_id, ai_label, **params):
+    """Prepare the final container and return (container id, whether it has the AI label).
+
+    If Meta rejects the label, prepare it once more without. Containers are unpublished drafts,
+    so this can't post twice: media_publish is called once, afterwards, in publish().
+    """
+    if ai_label:
+        try:
+            # Only allowed on the post itself; Meta rejects it on carousel children.
+            c = call("POST", f"{user_id}/media", is_ai_generated="true", **params)["id"]
+            wait_ready(c)
+            return c, True
+        except RuntimeError as e:
+            print(f"AI label not accepted, preparing the post without it: {e}", file=sys.stderr)
+    c = call("POST", f"{user_id}/media", **params)["id"]
+    wait_ready(c)
+    return c, False
+
+
 def publish(user_id, slug, post):
     urls = [f"{BASE_URL}/queue/{urllib.parse.quote(slug)}/{urllib.parse.quote(m)}" for m in post["media"]]
     caption = post.get("caption", "")
+    ai_label = post.get("ai_generated", True)
     if DRY:
-        print(f"[dry run] would publish {slug}: {urls}")
+        print(f"[dry run] would publish {slug} (AI label: {ai_label}): {urls}")
         return {"dry_run": True}
     missing = [u for u in urls if not media_live(u)]
     if missing:
@@ -113,18 +134,17 @@ def publish(user_id, slug, post):
         print(f"{slug} is already on Instagram ({dup.get('permalink')}); recording it without posting again")
         return {"media_id": dup.get("id"), "permalink": dup.get("permalink"), "deduplicated": True}
     if len(urls) == 1:
-        c = call("POST", f"{user_id}/media", caption=caption, **item_params(urls[0], False))["id"]
+        c, labelled = create_post(user_id, ai_label, caption=caption, **item_params(urls[0], False))
     else:
         children = []
         for u in urls:
             cid = call("POST", f"{user_id}/media", **item_params(u, True))["id"]
             wait_ready(cid)
             children.append(cid)
-        c = call("POST", f"{user_id}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)["id"]
-    wait_ready(c)
+        c, labelled = create_post(user_id, ai_label, media_type="CAROUSEL", children=",".join(children), caption=caption)
     media_id = call("POST", f"{user_id}/media_publish", creation_id=c)["id"]
     link = call("GET", media_id, fields="permalink").get("permalink")
-    return {"media_id": media_id, "permalink": link}
+    return {"media_id": media_id, "permalink": link, "ai_label": labelled}
 
 
 def main():
