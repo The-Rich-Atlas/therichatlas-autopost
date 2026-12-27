@@ -38,6 +38,10 @@ DRY = os.environ.get("DRY_RUN") == "1"
 VIDEO_EXT = (".mp4", ".mov")
 
 
+class NotReady(Exception):
+    pass
+
+
 def call(method, path, **params):
     params["access_token"] = TOKEN
     data = urllib.parse.urlencode(params).encode()
@@ -74,12 +78,40 @@ def item_params(url, carousel):
     return p
 
 
+def media_live(url):
+    """True once GitHub Pages serves the file (it deploys a minute or two after a push)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def already_posted(user_id, caption):
+    """Guard against a double post if an earlier run published but failed to record it."""
+    key = caption.strip()[:120]
+    if not key:
+        return None
+    recent = call("GET", f"{user_id}/media", fields="caption,permalink,timestamp", limit="10").get("data", [])
+    for m in recent:
+        if (m.get("caption") or "").strip()[:120] == key:
+            return m
+    return None
+
+
 def publish(user_id, slug, post):
     urls = [f"{BASE_URL}/queue/{urllib.parse.quote(slug)}/{urllib.parse.quote(m)}" for m in post["media"]]
     caption = post.get("caption", "")
     if DRY:
         print(f"[dry run] would publish {slug}: {urls}")
         return {"dry_run": True}
+    missing = [u for u in urls if not media_live(u)]
+    if missing:
+        raise NotReady(f"media not on Pages yet: {missing[:3]}")
+    dup = already_posted(user_id, caption)
+    if dup:
+        print(f"{slug} is already on Instagram ({dup.get('permalink')}); recording it without posting again")
+        return {"media_id": dup.get("id"), "permalink": dup.get("permalink"), "deduplicated": True}
     if len(urls) == 1:
         c = call("POST", f"{user_id}/media", caption=caption, **item_params(urls[0], False))["id"]
     else:
@@ -127,6 +159,8 @@ def main():
                 dest = os.path.join(DONE, slug)
                 shutil.move(os.path.join(QUEUE, slug), dest)
                 json.dump(result, open(os.path.join(dest, "result.json"), "w"), indent=2)
+        except NotReady as e:  # Pages still deploying; try again next run without failing
+            print(f"waiting: {slug}: {e}")
         except Exception as e:  # leave it in the queue; the next run retries
             print(f"FAILED {slug}: {e}", file=sys.stderr)
             failed = True
