@@ -14,4 +14,6 @@ jobs:
           echo
           curl -sS "https://graph.facebook.com/v24.0/${ID}/content_publishing_limit?access_token=${IG_TOKEN}"
           echo
+          curl -sS "https://graph.facebook.com/v24.0/${ID}/media?fields=id,permalink,timestamp,media_type,caption&limit=4&access_token=${IG_TOKEN}"
+          echo
           curl -sSf "https://graph.facebook.com/v24.0/${ID}?fields=username&access_token=${IG_TOKEN}" > /dev/null
