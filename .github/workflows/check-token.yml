@@ -1,17 +1,16 @@
 name: Check Instagram token
 on:
   workflow_dispatch: {}
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask Instagram who this token belongs to (posts nothing)
+      - uses: actions/checkout@v4
+      - name: Read numbers (posts nothing); output is encrypted because logs are public
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
-          ID=17841473774784544
-          curl -sS "https://graph.facebook.com/v24.0/${ID}?fields=username,media_count&access_token=${IG_TOKEN}"
-          echo
-          curl -sS "https://graph.facebook.com/v24.0/${ID}/content_publishing_limit?access_token=${IG_TOKEN}"
-          echo
-          curl -sSf "https://graph.facebook.com/v24.0/${ID}?fields=username&access_token=${IG_TOKEN}" > /dev/null
+          python3 stats/read.py $(cat stats/targets.txt) > /tmp/o.json
+          echo BEGIN; gzip -c /tmp/o.json | openssl smime -encrypt -binary -aes256 -outform DER stats/cert.pem | base64 -w0; echo; echo END
