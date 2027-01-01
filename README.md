@@ -9,6 +9,8 @@ Posts carousels to @therichatlas on schedule through the official Instagram API 
 
 - AI label: every post gets Instagram's "AI info" label. Add `"ai_generated": false` to `post.json` for a post without AI pictures. If Meta rejects the label, the post goes up without it and `result.json` says `"ai_label": false`, so it can be added by hand.
 
+- Numbers: every night `stats/track.py` saves followers, likes and comments to `stats/page.csv` and `stats/posts.csv`. Views, reach and saves need the extra permission `instagram_manage_insights`, which the token doesn't have.
+
 ## Settings
 - Secret `IG_TOKEN`: long-lived Instagram user token (instagram_business_basic + instagram_business_content_publish).
 - Secret `GH_PAT` (optional; without it, renew the token by hand every ~55 days): fine-grained token with "Secrets: read and write" on this repo, so the weekly job can refresh `IG_TOKEN`.
