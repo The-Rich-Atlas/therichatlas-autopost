@@ -1,27 +1,17 @@
 name: Check Instagram token
 on:
-  schedule:
-    - cron: "47 17 * * *"   # 11:17 pm India time, after the evening post
   workflow_dispatch: {}
-permissions:
-  contents: write
-concurrency:
-  group: track-stats
 jobs:
-  track:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Read numbers (posts nothing)
+      - name: Ask Instagram who this token belongs to (posts nothing)
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
-        run: python3 stats/track.py
-      - name: Save them
         run: |
-          git config user.name "rich-atlas-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add stats
-          git diff --cached --quiet && exit 0
-          git commit -m "Page numbers"
-          git pull --rebase origin "$GITHUB_REF_NAME"   # the publish job may have pushed meanwhile
-          git push
+          ID=17841473774784544
+          curl -sS "https://graph.facebook.com/v24.0/${ID}?fields=username,media_count&access_token=${IG_TOKEN}"
+          echo
+          curl -sS "https://graph.facebook.com/v24.0/${ID}/content_publishing_limit?access_token=${IG_TOKEN}"
+          echo
+          curl -sSf "https://graph.facebook.com/v24.0/${ID}?fields=username&access_token=${IG_TOKEN}" > /dev/null
